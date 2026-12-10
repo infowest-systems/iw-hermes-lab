@@ -102,7 +102,45 @@ Para o canário B, use seu próprio profile e board. Ajuste `runner_user` à con
 3. Para contas GitHub de leitura restritas aos recursos de teste, execute `(cd "$TASKS_ROOT" && python3 -m tools.preflight_readonly)`. Compare os IDs e as opções com cada contrato. Mantenha o publicador inativo durante o teste.
 4. No chat privado autorizado, envie `/factorytask canario-a | Tarefa A | Validar roteamento A | P2` e repita com `canario-b`. Confira que os IDs de rascunho são distintos e estão associados aos projetos corretos. A confirmação com `/factoryconfirm ID` deve manter a criação no GitHub bloqueada. Teste também um slug inexistente e um usuário de teste fora da allowlist.
 
-## 4. Instalar o broker, discovery e observer
+## 4. Transcrever áudio do Telegram para instruções do Hermes
+
+A configuração do gateway de usuário do lab tem STT habilitado, com provider local, modelo Whisper `small` e idioma `pt`. O inventário registra `faster-whisper 1.2.1` no runtime do gateway. Replique essa configuração na conta que roda o gateway.
+
+Para a instalação com uv do runbook da VM, inclua os dois extras do gateway. Se a instalação usa outro ambiente, instale o extra `stt-whisper` com o mecanismo da própria distribuição, no mesmo runtime do gateway.
+
+```bash
+hermes_source="${hermes_source:-$HOME/.local/src/hermes-agent}"
+uv sync --project "$hermes_source" --locked --python 3.14.7 \
+  --no-dev --extra telegram --extra stt-whisper
+"$hermes_source/.venv/bin/python" -c 'from importlib.metadata import version; print(version("faster-whisper"))'
+```
+
+Edite o arquivo `config.yaml` do perfil do gateway. No gateway de usuário padrão, fica em `~/.hermes/config.yaml`. Incorpore os campos abaixo ao bloco `stt` existente, preservando o restante do arquivo:
+
+```yaml
+stt:
+  enabled: true
+  provider: local
+  language: pt
+  local:
+    model: small
+    language: pt
+```
+
+O primeiro áudio pode exigir baixar os pesos do modelo com a conta do gateway. Reinicie o gateway de usuário depois de salvar:
+
+```bash
+systemctl --user restart hermes-gateway.service
+systemctl --user is-active --quiet hermes-gateway.service
+```
+
+O gateway fornece a transcrição ao agente como texto da mensagem. Isso permite pedir uma ação em português por voz, dentro das ferramentas e permissões do agente. O caminho inspecionado acrescenta a transcrição ao texto da mensagem. O despacho direto de comandos de barra ditados, como `/factorytask`, não foi confirmado. Para acionar o handler de barra, use o comando digitado até validar um roteamento específico para voz. Permissões de projeto, confirmações do plugin e aprovações de execução continuam aplicáveis.
+
+1. No chat privado do bot de teste, envie uma nota de voz dizendo “Diga o nome do projeto canário A e consulte o estado da tarefa de teste, em modo leitura”. Confira se a resposta identifica o projeto certo e se a ação corresponde ao pedido.
+2. Repita com o canário B. Depois peça por voz uma nova tarefa com a escrita desabilitada e confirme que nenhuma issue foi criada. Se o agente só explicar o comando de barra, registre que a interpretação da mensagem funcionou e valide o handler digitando o comando.
+3. Se o bot não interpretar o áudio, confira o bloco `stt` do perfil, o runtime do serviço e o acesso aos pesos. Consulte localmente `journalctl --user -u hermes-gateway.service -n 50 --no-pager` e registre somente resultados sanitizados. Valide com uma nota de voz nova após a correção.
+
+## 5. Instalar o broker, discovery e observer
 
 Para o broker de cadastro, use a unit revisada da distribuição portável. Confira a conta, o socket e as dependências antes de iniciar. Verifique também se o cadastro produz contratos no mesmo diretório lido pelo Bridge.
 
@@ -133,7 +171,7 @@ systemctl --user enable --now hermes-factory-discovery.timer hermes-factory-obse
 systemctl --user list-timers --all 'hermes-factory-*'
 ```
 
-## 5. Validar isolamento e registrar o resultado
+## 6. Validar isolamento e registrar o resultado
 
 - Provisione os componentes de aprovação e execução da distribuição revisada de acordo com o [runbook da VM](https://github.com/infowest-systems/iw-hermes-lab/blob/main/docs/recriar-hermes-lab.md). Os contratos v1 validam cadastro e triagem com execução e publicação desabilitadas. Use o fluxo de aprovação da implantação para qualquer teste de execução autorizado.
 - Verifique que o workspace, a identidade e o repositório estão vinculados ao projeto e à tarefa. Para um canário autorizado, use apenas uma tarefa local inofensiva em workspace descartável. Registre o bloqueio de solicitações sem aprovação, com aprovação expirada ou vinculada a outro projeto.
