@@ -1,6 +1,6 @@
 # Recriar o Hermes Lab multiprojetos
 
-Use este runbook após o [runbook da VM](https://github.com/infowest-systems/iw-hermes-lab/blob/main/docs/recriar-hermes-lab.md). O objetivo é recriar a infraestrutura compartilhada e validar dois projetos de teste independentes, partindo de um cadastro vazio.
+Use este runbook após o [runbook da VM](https://github.com/infowest-systems/iw-hermes-lab/blob/main/docs/recriar-hermes-lab.md). O objetivo é recriar a infraestrutura compartilhada e validar dois projetos de teste independentes, partindo de um cadastro vazio. Crie ou clone os checkouts dos projetos em [`/home/iwadm/Work/<nome-do-projeto>`](organizacao-dos-projetos.md).
 
 ## 1. Fixar o baseline e obter os insumos
 

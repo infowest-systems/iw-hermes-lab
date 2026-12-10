@@ -7,6 +7,7 @@ Documentação para reconstruir a infraestrutura do Hermes Lab em uma VM Ubuntu 
 - [Passo a passo de replicação](docs/replicacao.md)
 - [Estimativas de tokens e tempo](docs/estimativas.md)
 - [Inventário de referência](docs/inventario.md)
+- [Organização dos projetos em Work](docs/organizacao-dos-projetos.md)
 - [Estado da validação](docs/validacao.md)
 - [Instalador da base](scripts/replicar-hermes-lab.sh)
 - [Prompt para delegar a replicação](docs/prompt-de-replicacao.md)

@@ -8,7 +8,7 @@ O inventário de 10 de dezembro de 2026 identifica duas camadas. A primeira é o
 
 ## 1. Conferir a VM e o pré-requisito uv
 
-Acesse a VM Ubuntu 24.04 x86_64 nova com a conta de operador. Disponibilize no PATH o uv 0.12.3 de uma distribuição confiável, com o checksum oficial conferido. Obtenha este repositório na VM nova e abra um Bash na sua raiz.
+Acesse a VM Ubuntu 24.04 x86_64 nova com a conta de operador. Disponibilize no PATH o uv 0.12.3 de uma distribuição confiável, com o checksum oficial conferido. Clone este repositório em `/home/iwadm/Work/iw-hermes-lab` e abra um Bash na sua raiz. Use [o padrão de diretórios em Work](organizacao-dos-projetos.md) para os demais projetos.
 
 ```bash
 ./scripts/replicar-hermes-lab.sh --check
