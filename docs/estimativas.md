@@ -20,3 +20,15 @@ O custo em tokens depende do modelo e do histórico incluído. Como referência 
 | Execução de instalador pronto com diagnóstico pontual por IA | 2–6 mil | 0,5–2 mil | 2,5–8 mil |
 
 As faixas acima são aproximações sem tokenizer ou telemetria de um modelo específico. Em um ensaio, registre o modelo, some tokens de entrada e saída por chamada e conte novamente o contexto reenviado. Registre separadamente dados em cache quando o provedor os reportar.
+
+## Medição no primeiro ensaio
+
+As faixas de tempo cobrem a implantação de referência com insumos disponíveis. Cronometre separadamente a validação multiprojetos, a transcrição e a geração do grafo. O custo da extração semântica do Graphify depende do corpus e do backend e permanece fora do total estimado.
+
+| Fase assistida | Entrada estimada | Saída estimada |
+| --- | ---: | ---: |
+| Inventário, fontes e escopo | 10–18 mil | 1–3 mil |
+| Configuração, comandos e revisão | 5–11 mil | 2–4 mil |
+| Diagnóstico, validação e registro | 3–6 mil | 1–3 mil |
+
+A cada fase, registre tempo ativo e tempo aguardando máquina, rede ou credenciais. Registre a data de início e a de término para apurar o tempo corrido quando houver etapas em paralelo. Os limites acima são premissas de orçamento, sujeitos à contagem observada em um ensaio.

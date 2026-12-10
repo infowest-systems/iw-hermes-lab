@@ -6,6 +6,9 @@ Documentação para reconstruir a infraestrutura do Hermes Lab em uma VM Ubuntu 
 - [Runbook do Lab multiprojetos](docs/recriar-hermes-lab-multiprojetos.md)
 - [Passo a passo de replicação](docs/replicacao.md)
 - [Estimativas de tokens e tempo](docs/estimativas.md)
+- [Inventário de referência](docs/inventario.md)
+- [Estado da validação](docs/validacao.md)
+- [Instalador da base](scripts/replicar-hermes-lab.sh)
 - [Prompt para delegar a replicação](docs/prompt-de-replicacao.md)
 
-O guia usa o inventário coletado em 10 de dezembro de 2026. Os sete hashes do manifesto do inventário foram conferidos. Os procedimentos ainda precisam ser executados em uma VM limpa. A preparação do instalador depende das fontes e configurações descritas no guia.
+O guia usa o inventário coletado em 10 de dezembro de 2026. Os sete hashes do manifesto do inventário foram conferidos. Os procedimentos ainda precisam ser executados em uma VM limpa. O instalador cobre a base, o Hermes e os extras Telegram e STT. A instalação da camada customizada depende das fontes e configurações descritas no guia.

@@ -1,5 +1,7 @@
 # Replicar o Hermes Lab
 
+Para executar a implantação com comandos, use o [runbook da VM](recriar-hermes-lab.md) e o [runbook multiprojetos](recriar-hermes-lab-multiprojetos.md).
+
 ## 1. Fixar o escopo e as fontes
 
 1. Use o inventário de 10 de dezembro de 2026 como referência. Selecione o gateway, o modo de instalação, os plugins, o controller e as integrações necessários. O inventário encontrou variantes instaladas em paralelo.

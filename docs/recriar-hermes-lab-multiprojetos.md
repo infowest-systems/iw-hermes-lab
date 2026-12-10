@@ -106,7 +106,7 @@ Para o canário B, use seu próprio profile e board. Ajuste `runner_user` à con
 
 A configuração do gateway de usuário do lab tem STT habilitado, com provider local, modelo Whisper `small` e idioma `pt`. O inventário registra `faster-whisper 1.2.1` no runtime do gateway. Replique essa configuração na conta que roda o gateway.
 
-Para a instalação com uv do runbook da VM, inclua os dois extras do gateway. Se a instalação usa outro ambiente, instale o extra `stt-whisper` com o mecanismo da própria distribuição, no mesmo runtime do gateway.
+O instalador atual da VM já inclui os dois extras do gateway. Em instalações anteriores com uv, confira ou atualize os extras com o bloco abaixo. Se a instalação usa outro ambiente, instale o extra `stt-whisper` com o mecanismo da própria distribuição, no mesmo runtime do gateway.
 
 ```bash
 hermes_source="${hermes_source:-$HOME/.local/src/hermes-agent}"
@@ -175,7 +175,7 @@ systemctl --user list-timers --all 'hermes-factory-*'
 
 O inventário registra `graphifyy 0.9.100` instalado via uv, com Python 3.12.3. A presença da ferramenta foi confirmada. A existência de um grafo anterior que cubra toda a configuração ainda precisa ser confirmada. Trate os documentos e manifestos versionados como fonte de verdade e o grafo como índice consultável pela IA.
 
-Na conta que roda o Hermes, instale a versão inventariada e registre a skill:
+Na conta que roda o Hermes, com o uv no PATH conforme o runbook da VM, instale a versão inventariada e registre a skill:
 
 ```bash
 uv tool install --python /usr/bin/python3 'graphifyy==0.9.100'
@@ -184,7 +184,7 @@ uv tool install --python /usr/bin/python3 'graphifyy==0.9.100'
 test -s "$HOME/.hermes/skills/graphify/SKILL.md"
 ```
 
-O bloco usa o Python de sistema do Ubuntu 24.04 e o diretório de binários padrão do uv. Se a conta usar outro caminho, consulte `uv tool dir --bin` e coloque esse diretório no PATH do Hermes antes de abrir uma nova sessão.
+O bloco usa o Python de sistema do Ubuntu 24.04 e o diretório padrão de binários do uv. Se a conta usar outro caminho, ajuste os comandos e o PATH do Hermes antes de abrir uma nova sessão.
 
 1. Monte um corpus de infraestrutura em uma pasta dedicada. Comece com os runbooks versionados. Inclua o inventário revisado, manifestos de versões e hashes, units e drop-ins sanitizados, configuração STT, modelos de contratos, fluxo de cadastro e políticas de aprovação e isolamento. Documente a origem, a revisão e a data de cada fonte, além das configurações efetivas ainda ausentes.
 2. Exclua credenciais, `.env`, bancos, históricos de chat e dados de projetos. Confira também os artefatos gerados antes de compartilhá-los, pois podem reproduzir texto e caminhos das fontes.
