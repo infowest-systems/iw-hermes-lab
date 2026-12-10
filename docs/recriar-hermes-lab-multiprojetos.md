@@ -1,0 +1,143 @@
+# Recriar o Hermes Lab multiprojetos
+
+Use este runbook após o [runbook da VM](https://github.com/infowest-systems/iw-hermes-lab/blob/main/docs/recriar-hermes-lab.md). O objetivo é recriar a infraestrutura compartilhada e validar dois projetos de teste independentes, partindo de um cadastro vazio.
+
+## 1. Fixar o baseline e obter os insumos
+
+Na VM nova, confirme que o Hermes responde pelo bot de teste. Separe os componentes abaixo por fonte, revisão, SHA-256, dependências e caminho de instalação.
+
+| Componente | Baseline observado | Papel |
+| --- | --- | --- |
+| Hermes Gateway e Factory Tasks | Plugin 0.2.2 e carregador Bridge v3 | Comandos Telegram e resolução de contratos |
+| Contratos v1 | Um YAML por projeto | Repositório, Project, triagem, branch e política |
+| Cadastro Telegram | `hermes-projetos.service`, pacote `hermes-projetos-v1.zip` | Broker de cadastro, caso a interface de cadastro também seja necessária |
+| Discovery e Observer | Entradas do Reservation Service e Orchestrator indicadas nos drop-ins efetivos | Descobrir e registrar observações |
+| Aprovação, gate e runner | Controller, relay e Operação15 conforme implantação | Aprovação, controle de execução e workspace |
+| Publicador | Instalado e inativo no inventário | Publicação remota quando provisionada separadamente |
+
+Obtenha os pacotes limpos, seus manifestos e as units/drop-ins sanitizados. Use os caminhos da VM nova. O instalador do ZIP de cadastro observado tem verificações ligadas ao ambiente original. Obtenha uma versão portável, com conta, caminhos e dependências revisados, antes de instalar esse broker. Os contratos podem ser provisionados diretamente enquanto o broker estiver pendente. Inicie com credenciais novas, sem bancos, aprovações nem workspaces antigos.
+
+## 2. Preparar o Bridge e os contratos
+
+Use uma conta de operador sem privilégios administrativos para o processo do gateway. Em Bash, defina `BRIDGE_ROOT`, `TASKS_ROOT` e `HERMES_CLI` como caminhos absolutos dos componentes verificados. Siga o lockfile da distribuição do Bridge. O bloco abaixo usa o `requirements.txt` do Bridge v3 quando esse for o manifesto fornecido.
+
+```bash
+set -euo pipefail
+: "${BRIDGE_ROOT:?Informe o diretório do Bridge v3}"
+: "${TASKS_ROOT:?Informe o diretório do Factory Tasks 0.2.2}"
+: "${HERMES_CLI:?Informe o caminho do executável Hermes}"
+test -f "$BRIDGE_ROOT/bridge/validate_config.py"
+test -f "$BRIDGE_ROOT/requirements.txt"
+test -x "$HERMES_CLI"
+python3 -m venv "$BRIDGE_ROOT/.venv"
+"$BRIDGE_ROOT/.venv/bin/python" -m pip install -r "$BRIDGE_ROOT/requirements.txt"
+install -d -m 0700 "$BRIDGE_ROOT/config/projects"
+```
+
+Prepare dois repositórios e dois GitHub Projects de teste sob o mesmo proprietário de seus respectivos repositórios. Use um contrato por projeto em `$BRIDGE_ROOT/config/projects`. Salve o exemplo como `canario-a.yaml` e faça outra cópia para `canario-b.yaml`, com ID, nome, alias, repositório e número do Project distintos. Ajuste os valores fictícios aos recursos reais de teste. Os campos de triagem devem corresponder às opções e labels reais.
+
+```yaml
+schema_version: 1
+project:
+  id: canario-a
+  name: Canário A
+  enabled: true
+github:
+  repository: dono-teste/canario-a
+  project_owner: dono-teste
+  project_number: 101
+tasks:
+  approved_status: Ready
+  executor: Hermes
+  environment: DEV
+  required_labels: [factory-ready]
+  excluded_labels: ['needs:triage']
+  statuses:
+    backlog: Backlog
+    ready: Ready
+    running: In Progress
+    review: In Review
+    blocked: Blocked
+    done: Done
+telegram:
+  aliases: [canario-a]
+  confirm_before_create: true
+  new_task_status: Backlog
+git:
+  base_branch: main
+  pull_request_target: main
+  branch_prefix: factory-
+hermes:
+  profile: canario-a
+  board: canario-a
+  runner_user: hermes-lab-runner
+  toolsets: [terminal]
+workspace:
+  exclude: ['.git', '.env', 'node_modules']
+  reject_symlinks: true
+validation:
+  commands: ['git diff --check']
+execution:
+  enabled: false
+  max_concurrent_tasks: 1
+publication:
+  enabled: false
+  create_pull_request: false
+  auto_merge: false
+  require_human_review: true
+```
+
+Para o canário B, use seu próprio profile e board. Ajuste `runner_user` à conta provisionada e mantenha diretórios e estado separados por projeto. Valide os dois contratos antes de conectar o gateway.
+
+```bash
+(cd "$BRIDGE_ROOT" && .venv/bin/python -m bridge.validate_config config/projects)
+(cd "$TASKS_ROOT" && python3 -m unittest discover -s tests -v)
+"$HERMES_CLI" plugins doctor "$TASKS_ROOT/plugin" --ci
+```
+
+## 3. Validar Telegram e roteamento
+
+1. Instale o plugin revisado seguindo as instruções da sua distribuição. Rode `"$HERMES_CLI" plugins show hermes-factory-tasks` e confirme o carregamento no gateway.
+2. Use `/factorywhoami` no chat privado do bot de teste. Preencha a configuração a partir de `$TASKS_ROOT/config/config.example.json` com o caminho absoluto de `bridge_root`, os IDs autorizados e `write_enabled: false`. Instale-a em `~/.config/hermes-factory-tasks/config.json` com modo `0600` e diretório `0700`.
+3. Para contas GitHub de leitura restritas aos recursos de teste, execute `(cd "$TASKS_ROOT" && python3 -m tools.preflight_readonly)`. Compare os IDs e as opções com cada contrato. Mantenha o publicador inativo durante o teste.
+4. No chat privado autorizado, envie `/factorytask canario-a | Tarefa A | Validar roteamento A | P2` e repita com `canario-b`. Confira que os IDs de rascunho são distintos e estão associados aos projetos corretos. A confirmação com `/factoryconfirm ID` deve manter a criação no GitHub bloqueada. Teste também um slug inexistente e um usuário de teste fora da allowlist.
+
+## 4. Instalar o broker, discovery e observer
+
+Para o broker de cadastro, use a unit revisada da distribuição portável. Confira a conta, o socket e as dependências antes de iniciar. Verifique também se o cadastro produz contratos no mesmo diretório lido pelo Bridge.
+
+```bash
+sudo systemd-analyze verify hermes-projetos.service
+sudo systemctl daemon-reload
+systemctl show hermes-projetos.service -p User -p Group -p Requires -p After
+sudo systemctl start hermes-projetos.service
+systemctl is-active --quiet hermes-projetos.service
+```
+
+Para Discovery e Observer, instale as units de usuário e drop-ins correspondentes ao baseline confirmado. Configure credencial somente leitura para os canários, diretórios de infraestrutura explícitos e bancos novos. Revise os caminhos efetivos localmente e valide os serviços oneshot antes de iniciar os timers.
+
+```bash
+systemctl --user daemon-reload
+systemctl --user show hermes-factory-discovery.service hermes-factory-observer.service \
+  -p WorkingDirectory -p DropInPaths
+for unit in hermes-factory-observer.service hermes-factory-discovery.service; do
+  systemctl --user start "$unit"
+  test "$(systemctl --user show "$unit" -p Result --value)" = success
+done
+```
+
+Confira o estado produzido por projeto. Uma tarefa de A jamais deve aparecer em B. Repita a leitura e verifique que a mesma tarefa não gerou registro duplicado. Depois habilite a periodicidade, se prevista no perfil da VM:
+
+```bash
+systemctl --user enable --now hermes-factory-discovery.timer hermes-factory-observer.timer
+systemctl --user list-timers --all 'hermes-factory-*'
+```
+
+## 5. Validar isolamento e registrar o resultado
+
+- Provisione os componentes de aprovação e execução da distribuição revisada de acordo com o [runbook da VM](https://github.com/infowest-systems/iw-hermes-lab/blob/main/docs/recriar-hermes-lab.md). Os contratos v1 validam cadastro e triagem com execução e publicação desabilitadas. Use o fluxo de aprovação da implantação para qualquer teste de execução autorizado.
+- Verifique que o workspace, a identidade e o repositório estão vinculados ao projeto e à tarefa. Para um canário autorizado, use apenas uma tarefa local inofensiva em workspace descartável. Registre o bloqueio de solicitações sem aprovação, com aprovação expirada ou vinculada a outro projeto.
+- Compare os resultados depois de reiniciar a VM de teste. Registre versões e hashes, dois projetos validados, estado do broker, serviços e timers, duração e pendências. Para parar a descoberta, execute `systemctl --user disable --now hermes-factory-discovery.timer hermes-factory-observer.timer`. Preserve o estado de diagnóstico.
+- Classifique o resultado como **multiprojetos em leitura** quando roteamento, isolamento de cadastro e discovery tiverem sido comprovados. Use **Lab multiprojetos validado** somente após comprovar também os componentes de cadastro e o fluxo de aprovação e execução que fazem parte do baseline.
+
+O modelo YAML foi revisado contra o carregador Bridge v3. A instalação e os testes de integração ainda precisam ser executados em uma VM limpa com os pacotes customizados confirmados.
