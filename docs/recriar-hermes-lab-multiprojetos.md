@@ -171,7 +171,38 @@ systemctl --user enable --now hermes-factory-discovery.timer hermes-factory-obse
 systemctl --user list-timers --all 'hermes-factory-*'
 ```
 
-## 6. Validar isolamento e registrar o resultado
+## 6. Recriar a memória da configuração com Graphify
+
+O inventário registra `graphifyy 0.9.100` instalado via uv, com Python 3.12.3. A presença da ferramenta foi confirmada. A existência de um grafo anterior que cubra toda a configuração ainda precisa ser confirmada. Trate os documentos e manifestos versionados como fonte de verdade e o grafo como índice consultável pela IA.
+
+Na conta que roda o Hermes, instale a versão inventariada e registre a skill:
+
+```bash
+uv tool install --python /usr/bin/python3 'graphifyy==0.9.100'
+"$HOME/.local/bin/graphify" --version
+"$HOME/.local/bin/graphify" hermes install
+test -s "$HOME/.hermes/skills/graphify/SKILL.md"
+```
+
+O bloco usa o Python de sistema do Ubuntu 24.04 e o diretório de binários padrão do uv. Se a conta usar outro caminho, consulte `uv tool dir --bin` e coloque esse diretório no PATH do Hermes antes de abrir uma nova sessão.
+
+1. Monte um corpus de infraestrutura em uma pasta dedicada. Comece com os runbooks versionados. Inclua o inventário revisado, manifestos de versões e hashes, units e drop-ins sanitizados, configuração STT, modelos de contratos, fluxo de cadastro e políticas de aprovação e isolamento. Documente a origem, a revisão e a data de cada fonte, além das configurações efetivas ainda ausentes.
+2. Exclua credenciais, `.env`, bancos, históricos de chat e dados de projetos. Confira também os artefatos gerados antes de compartilhá-los, pois podem reproduzir texto e caminhos das fontes.
+3. Abra o Hermes com o diretório de trabalho no corpus. Peça à IA para usar a skill Graphify e execute `/graphify .` no contexto da skill para a extração completa, incluindo Markdown. Confirme que foram gerados `graphify-out/graph.json` e `graphify-out/GRAPH_REPORT.md` no corpus.
+4. Use o relatório e consulte o grafo a partir da mesma pasta:
+
+```bash
+test -s graphify-out/graph.json
+test -s graphify-out/GRAPH_REPORT.md
+graphify query "Telegram transcrição Whisper" --graph graphify-out/graph.json
+graphify query "Bridge projetos discovery observer" --graph graphify-out/graph.json
+```
+
+Confira se os resultados apontam para os documentos corretos. Se a busca textual não encontrar um termo, use `--seed` com um arquivo ou nó presente no grafo. Confirme no documento de origem qualquer vínculo inferido pelo extrator. A cobertura esperada inclui provisionamento da VM, STT, roteamento multiprojetos, discovery, aprovação e isolamento. Registre tópicos ausentes antes de aceitar a memória como completa.
+
+Em cada mudança da configuração, atualize primeiro o documento de origem e depois rode `/graphify . --update` na skill para reprocessar o corpus. Use `graphify save-result --help` se precisar registrar perguntas úteis e correções em `graphify-out/memory/`. Se encontrar um grafo anterior, mantenha uma cópia do corpus versionado e dos artefatos sanitizados que correspondam à mesma revisão. Em uma VM limpa, regenere a partir dessas fontes ou restaure a cópia verificada e repita as consultas.
+
+## 7. Validar isolamento e registrar o resultado
 
 - Provisione os componentes de aprovação e execução da distribuição revisada de acordo com o [runbook da VM](https://github.com/infowest-systems/iw-hermes-lab/blob/main/docs/recriar-hermes-lab.md). Os contratos v1 validam cadastro e triagem com execução e publicação desabilitadas. Use o fluxo de aprovação da implantação para qualquer teste de execução autorizado.
 - Verifique que o workspace, a identidade e o repositório estão vinculados ao projeto e à tarefa. Para um canário autorizado, use apenas uma tarefa local inofensiva em workspace descartável. Registre o bloqueio de solicitações sem aprovação, com aprovação expirada ou vinculada a outro projeto.
